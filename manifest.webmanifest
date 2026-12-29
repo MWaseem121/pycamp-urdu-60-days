@@ -1,0 +1,1 @@
+{"name": "PyCamp Urdu", "short_name": "PyCamp", "lang": "ur", "dir": "rtl", "start_url": "./", "display": "standalone", "background_color": "#f5f6fb", "theme_color": "#048038", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
