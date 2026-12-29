@@ -2692,7 +2692,7 @@ const BADGES=[
   ["exam","🎯",["امتحان پاس","Exam passed"],1,s=>s.exam],["grad","🏆",["کورس مکمل","Graduate"],56,s=>s.days]];
 
 /* ── حالت / State ── */
-const fresh = () => ({lang:"ur",preset:"logo",mode:"auto",lowData:false,ownerReview:false,learner:null,doneEx:{},doneQ:{},doneProj:{},doneDebug:{},code:{},solutionSeen:{},activity:{},placement:null,exam:null,questions:[],startedAt:null,lastBackup:0,teacherNo:"",examRun:null,wrong:{},certDate:null,bookmarks:[],doneTest:{},weekTest:{},wtPicks:{},answers:{},srs:{},qpick:{},auth:{},syncUrl:"",badges:{},tries:{},doneOrder:{},doneExam:{}});
+const fresh = () => ({lang:"ur",preset:"logo",mode:"auto",lowData:false,ownerReview:false,learner:null,doneEx:{},doneQ:{},doneProj:{},doneDebug:{},code:{},solutionSeen:{},activity:{},placement:null,exam:null,questions:[],startedAt:null,lastBackup:0,teacherNo:"",examRun:null,wrong:{},certDate:null,bookmarks:[],doneTest:{},weekTest:{},wtPicks:{},answers:{},srs:{},qpick:{},auth:{},syncUrl:"",badges:{},tries:{},doneOrder:{},doneExam:{},out:false});
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);
 /* درآمد شدہ ڈیٹا صاف کریں */
 function clean(p){
@@ -3135,8 +3135,8 @@ async function installApp(){
 V.welcome = () => `<div class="welcome"><div class="between">${LOGO}${langSeg()}</div>
   <div class="card biglogo"><img src="${FULL_SRC}" alt="PyCamp Urdu — Learn, Code, Grow"></div>
   <section class="hero"><p>${esc(t("tag"))}</p><ul><li>${esc(t("f1"))}</li><li>${esc(t("f2"))}</li><li>${esc(t("f3"))}</li></ul><p class="sm-t" dir="ltr">${PROVIDER}</p></section>
-  <form class="card" id="reg"><h2>${esc(t("welcome"))}</h2><label class="f">${esc(t("name"))}<input type="text" id="rname" autocomplete="name" maxlength="60"></label>
-  <p class="msg bad" id="rerr" hidden>${esc(t("needName"))}</p><button class="btn wide" style="margin-top:1rem">${esc(t("begin"))}</button></form>
+  ${S.learner ? `<section class="card"><h2>${esc(S.learner.name)}</h2><p class="dim sm-t">${esc(pick("آپ کی پیش رفت اس موبائل میں محفوظ ہے۔","Your progress is saved on this phone."))}</p><button class="btn wide" style="margin-top:.8rem" data-a="enter">${esc(pick("جاری رکھیں","Continue"))}</button><button class="btn alt wide" style="margin-top:.6rem" data-a="newstudent">${esc(pick("نیا طالب علم (نئے سرے سے)","New student (start over)"))}</button></section>` : `<form class="card" id="reg"><h2>${esc(t("welcome"))}</h2><label class="f">${esc(t("name"))}<input type="text" id="rname" autocomplete="name" maxlength="60"></label>
+  <p class="msg bad" id="rerr" hidden>${esc(t("needName"))}</p><button class="btn wide" style="margin-top:1rem">${esc(t("begin"))}</button></form>`}
   ${installCard()}
   <div class="card row" style="justify-content:center"><button class="btn sm" data-a="go" data-v="account">🔑 لاگ اِن / اکاؤنٹ</button><button class="btn alt sm" data-a="go" data-v="dash">👨‍🏫 استاد</button><label class="btn alt sm">${esc(t("restore"))}<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>`;
 V.badges = () => { const s = badgeStats(); return h1("badges") + `<div class="bdgs">${BADGES.map(b => badgeTile(b,s)).join("")}</div>`; };
@@ -3184,7 +3184,7 @@ V.home = () => {
   ${installCard()}
   <button class="list shelfbtn" data-a="go" data-v="workshop"><span class="badge">${ico(ICONS.workshop)}</span><span><b>${esc(t("workshop"))}</b><br><span class="dim sm-t">${made}/${CORE.length} ${esc(pick("ایپس بن چکیں","apps built"))}</span></span></button>
   <div class="row quick"><button class="btn alt sm" data-a="go" data-v="day0">${esc(t("day0"))}</button><button class="btn alt sm" data-a="go" data-v="roadmap">${esc(t("roadmap"))}</button><button class="btn alt sm" data-a="go" data-v="symbols">${esc(t("symbols"))}</button>
-  <button class="btn alt sm" data-a="go" data-v="account">${S.auth.token?`<span id="syncchip">${esc(chipText())}</span>`:esc(pick("لاگ اِن","Log in"))}</button></div>
+  <button class="btn alt sm" data-a="go" data-v="account">${S.auth.token?`<span id="syncchip">${esc(chipText())}</span>`:esc(pick("لاگ اِن","Log in"))}</button>${exitBtn()}</div>
   ${needBackup ? `<div class="msg between"><span>${esc(t("backupTip"))}</span><button class="btn sm" data-a="backup">${esc(t("backup"))}</button></div>` : ""}
   <details class="mine"><summary>📊 ${esc(pick("میری پیش رفت","My progress"))}</summary>${streakCard()}${ring()}
   <div class="stats">${[[d+"/60",t("daysDone")],[Object.keys(S.doneEx).length+"/"+TOTAL_EX,t("exDone")],[stats.proj+"/"+CORE.length,t("projects")],[Object.keys(S.badges).length+"/"+BADGES.length,t("badges")]].map(([n,x])=>`<div class="card"><span class="num">${n}</span><span class="dim sm-t">${esc(x)}</span></div>`).join("")}</div>
@@ -3678,9 +3678,16 @@ async function account(mode){
   const remote = r.progress || {};
   S = mine ? mergeProgress(S, remote) : clean(remote);
   Object.assign(S, keep);
-  S.learner = {name:r.name}; S.startedAt ||= new Date().toISOString(); S.auth = {roll, token:r.token, sent:""}; inbox(r);
+  S.out = false; S.learner = {name:r.name}; S.startedAt ||= new Date().toISOString(); S.auth = {roll, token:r.token, sent:""}; inbox(r);
   syncState = ""; save(); go({n:"home"}); syncNow();
 }
+async function newStudent(){
+  if(!confirm(pick(`«${S.learner.name}» کی اس موبائل پر موجود ساری پیش رفت مٹ جائے گی۔ کیا واقعی نیا طالب علم شروع کریں؟`,"All progress on this phone will be erased. Start a new student?"))) return;
+  if(S.auth.token) await syncNow();
+  const keep = {lang:S.lang, preset:S.preset, mode:S.mode, syncUrl:S.syncUrl, teacherNo:S.teacherNo, lowData:S.lowData};
+  S = Object.assign(fresh(), keep); save(); view = {n:"home"}; render(true);
+}
+const exitBtn = () => `<button class="btn alt sm" data-a="exit">🚪 ${esc(pick("مین صفحہ","Main page"))}</button>`;
 async function logout(){
   const ok = await syncNow();
   if(!ok && fingerprint() !== S.auth.sent && !confirm("کچھ کام ابھی استاد تک نہیں پہنچا، لاگ آؤٹ کرنے سے وہ اس موبائل سے مٹ جائے گا۔ پھر بھی لاگ آؤٹ کریں؟")) return;
@@ -3803,7 +3810,7 @@ function theme(){ const h = document.documentElement; h.lang = S.lang; h.dir = L
 dark.addEventListener?.("change", theme);
 function render(top){
   theme(); const y = scrollY;
-  app.innerHTML = S.learner ? shell((V[view.n]||V.home)()) : view.n==="account"||view.n==="dash" ? `<div class="welcome">${V[view.n]()}<button class="btn alt sm" data-a="go" data-v="home">← واپس</button></div>` : V.welcome();
+  app.innerHTML = S.learner && !S.out ? shell((V[view.n]||V.home)()) : view.n==="account"||view.n==="dash" ? `<div class="welcome">${V[view.n]()}<button class="btn alt sm" data-a="go" data-v="home">← واپس</button></div>` : V.welcome();
   scrollTo(0, top ? 0 : y);
   checkBadges();
   if(view.n === "certificate" && S.learner){ drawCert(); document.fonts?.ready.then(drawCert); }
@@ -3838,6 +3845,9 @@ const A = {
     if(view.n==="exam"){ save(); document.getElementById("ans").textContent = examDone(); } if(view.n==="weektest") save(); },
   week:el => { pathWeek = Number(el.dataset.v); render(); }, wsrun:el => wsRun(el.dataset.id), step:el => setStep(Number(el.dataset.v)),
   install:() => installApp(),
+  exit:() => { S.out = true; save(); view = {n:"home"}; render(true); },
+  enter:() => { S.out = false; save(); view = {n:"home"}; render(true); },
+  newstudent:() => newStudent(),
   viz:el => vizStart(el.dataset.id), vprev:el => vizStep(el.dataset.id,-1), vnext:el => vizStep(el.dataset.id,1), vplay:el => vizPlay(el.dataset.id),
   vclose:el => { const k = el.dataset.id; clearInterval(viz[k]?.timer); delete viz[k]; const b = document.getElementById("viz-"+k); if(b) b.innerHTML = ""; },
   omove:el => orderMove(el.dataset.id, Number(el.dataset.v), Number(el.dataset.d)), ocheck:el => orderCheck(el.dataset.id),
@@ -3861,7 +3871,7 @@ const A = {
   erase:el => { if(!el.dataset.sure){ el.dataset.sure="1"; el.textContent = t("eraseSure"); return; } const k = {lang:S.lang,preset:S.preset,mode:S.mode,learner:S.learner,startedAt:new Date().toISOString()}; S = Object.assign(fresh(),k); save(); go({n:"home"}); },
   csv:() => { const cell = v => `"${String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")}"`; download("pycamp-progress.csv", "\ufeffname,days,exercises,xp,exam\n"+[S.learner.name,daysDone(),Object.keys(S.doneEx).length,xp(),S.exam?S.exam.score+"/"+S.exam.total:""].map(cell).join(",")); }
 };
-V.more = () => h1("more") + `<div class="grid">${[...MORE, ...(location.hash==="#teacher"?["teacher"]:[])].map(n=>`<button class="list" style="margin:0" data-a="go" data-v="${n}"><span class="badge">${ico(ICONS[n])}</span><span><b>${esc(t(n))}</b></span></button>`).join("")}</div>`;
+V.more = () => h1("more") + `<div class="grid">${[...MORE, ...(location.hash==="#teacher"?["teacher"]:[])].map(n=>`<button class="list" style="margin:0" data-a="go" data-v="${n}"><span class="badge">${ico(ICONS[n])}</span><span><b>${esc(t(n))}</b></span></button>`).join("")}</div><div class="row" style="margin-top:1rem">${exitBtn()}</div>`;
 app.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if(el && !el.disabled && A[el.dataset.a]) A[el.dataset.a](el); });
 app.addEventListener("input", e => { const el = e.target;
   if(el.dataset.code){ S.code[el.dataset.code] = el.value; save(); lines(el); }
