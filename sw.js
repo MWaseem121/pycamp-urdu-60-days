@@ -1,4 +1,4 @@
-const APP="pycamp-96e602caac", LIB="pycamp-lib-1";
+const APP="pycamp-30bd781a35", LIB="pycamp-lib-1";
 const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("pycamp-")&&n!==APP&&n!==LIB).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

@@ -3118,11 +3118,26 @@ function shell(body){
   <main>${storageOk?"":`<p class="msg bad">${esc(t("noStore"))}</p>`}${body}</main></div>`;
 }
 const V = {};
+/* ── موبائل پر انسٹال ── */
+let installEvt = null;
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const installCard = () => !/^https?:/.test(location.protocol) || installed() ? "" : `<div class="install"><button class="btn wide" style="margin-top:.8rem" data-a="install">📲 ${esc(pick("ایپ موبائل میں انسٹال کریں","Install the app"))}</button><p class="msg" id="insthelp" hidden></p></div>`;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+window.addEventListener("appinstalled", () => { installEvt = null; document.querySelectorAll(".install").forEach(x => x.remove()); });
+async function installApp(){
+  if(installEvt){ const e = installEvt; installEvt = null; e.prompt(); await e.userChoice; return; }
+  const box = document.getElementById("insthelp"); if(!box) return;
+  box.hidden = false;
+  box.textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    ? pick("Safari میں نیچے والا Share بٹن دبائیں، پھر Add to Home Screen چنیں۔","In Safari tap Share, then Add to Home Screen.")
+    : pick("Chrome میں اوپر ⋮ دبائیں، پھر «Install app» یا «Add to Home screen» چنیں۔ اگر لنک WhatsApp سے کھولا ہے تو پہلے Chrome میں کھولیں۔ اگر ایپ پہلے سے انسٹال ہے تو ہوم اسکرین پر دیکھیں۔","In Chrome tap ⋮, then Install app or Add to Home screen. Open the link in Chrome, not inside WhatsApp.");
+}
 V.welcome = () => `<div class="welcome"><div class="between">${LOGO}${langSeg()}</div>
   <div class="card biglogo"><img src="${FULL_SRC}" alt="PyCamp Urdu — Learn, Code, Grow"></div>
   <section class="hero"><p>${esc(t("tag"))}</p><ul><li>${esc(t("f1"))}</li><li>${esc(t("f2"))}</li><li>${esc(t("f3"))}</li></ul><p class="sm-t" dir="ltr">${PROVIDER}</p></section>
   <form class="card" id="reg"><h2>${esc(t("welcome"))}</h2><label class="f">${esc(t("name"))}<input type="text" id="rname" autocomplete="name" maxlength="60"></label>
   <p class="msg bad" id="rerr" hidden>${esc(t("needName"))}</p><button class="btn wide" style="margin-top:1rem">${esc(t("begin"))}</button></form>
+  ${installCard()}
   <div class="card row" style="justify-content:center"><button class="btn sm" data-a="go" data-v="account">🔑 لاگ اِن / اکاؤنٹ</button><button class="btn alt sm" data-a="go" data-v="dash">👨‍🏫 استاد</button><label class="btn alt sm">${esc(t("restore"))}<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>`;
 V.badges = () => { const s = badgeStats(); return h1("badges") + `<div class="bdgs">${BADGES.map(b => badgeTile(b,s)).join("")}</div>`; };
 /* func() والے الفاظ دائیں سے بائیں متن میں الٹ نہ ہوں */
@@ -3166,6 +3181,7 @@ V.home = () => {
   <button class="btn sun wide" style="margin-top:.8rem" data-a="go" data-v="${l?"lesson":"certificate"}" data-d="${c}">${esc(l?t("cont"):t("certificate"))}</button></section>
   ${announceCard()}${noteCard()}${nextStep()}${dueCard()}
   ${pathCard()}
+  ${installCard()}
   <button class="list shelfbtn" data-a="go" data-v="workshop"><span class="badge">${ico(ICONS.workshop)}</span><span><b>${esc(t("workshop"))}</b><br><span class="dim sm-t">${made}/${CORE.length} ${esc(pick("ایپس بن چکیں","apps built"))}</span></span></button>
   <div class="row quick"><button class="btn alt sm" data-a="go" data-v="day0">${esc(t("day0"))}</button><button class="btn alt sm" data-a="go" data-v="roadmap">${esc(t("roadmap"))}</button><button class="btn alt sm" data-a="go" data-v="symbols">${esc(t("symbols"))}</button>
   <button class="btn alt sm" data-a="go" data-v="account">${S.auth.token?`<span id="syncchip">${esc(chipText())}</span>`:esc(pick("لاگ اِن","Log in"))}</button></div>
@@ -3821,6 +3837,7 @@ const A = {
     el.parentElement.querySelectorAll(".opt").forEach(b => { b.classList.toggle("on", b===el); b.setAttribute("aria-pressed", b===el); });
     if(view.n==="exam"){ save(); document.getElementById("ans").textContent = examDone(); } if(view.n==="weektest") save(); },
   week:el => { pathWeek = Number(el.dataset.v); render(); }, wsrun:el => wsRun(el.dataset.id), step:el => setStep(Number(el.dataset.v)),
+  install:() => installApp(),
   viz:el => vizStart(el.dataset.id), vprev:el => vizStep(el.dataset.id,-1), vnext:el => vizStep(el.dataset.id,1), vplay:el => vizPlay(el.dataset.id),
   vclose:el => { const k = el.dataset.id; clearInterval(viz[k]?.timer); delete viz[k]; const b = document.getElementById("viz-"+k); if(b) b.innerHTML = ""; },
   omove:el => orderMove(el.dataset.id, Number(el.dataset.v), Number(el.dataset.d)), ocheck:el => orderCheck(el.dataset.id),
